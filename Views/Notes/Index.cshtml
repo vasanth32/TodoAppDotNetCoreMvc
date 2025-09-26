@@ -1,0 +1,132 @@
+@model IEnumerable<Note>
+
+@{
+    ViewData["Title"] = "My Notes";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-sticky-note me-2"></i>My Notes</h1>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Add New Note
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <i class="fas fa-sticky-note fa-3x text-muted mb-3"></i>
+        <h4 class="text-muted">No notes yet</h4>
+        <p class="text-muted">Create your first note to get started!</p>
+        <a asp-action="Create" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Create Note
+        </a>
+    </div>
+}
+else
+{
+    <div class="row">
+        @foreach (var note in Model)
+        {
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card note-card priority-@note.Priority.ToString().ToLower()" data-note-id="@note.Id">
+                    <div class="card-body">
+                        <div class="view-mode">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title mb-0">@note.Title</h5>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item edit-btn" href="#"><i class="fas fa-edit me-2"></i>Quick Edit</a></li>
+                                        <li><a class="dropdown-item" asp-action="Edit" asp-route-id="@note.Id"><i class="fas fa-pen me-2"></i>Full Edit</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item text-danger" asp-action="Delete" asp-route-id="@note.Id"><i class="fas fa-trash me-2"></i>Delete</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <p class="card-text">@note.Content</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>@note.CreatedAt.ToString("MMM dd, yyyy")
+                                </small>
+                                <span class="badge bg-@GetPriorityColor(note.Priority)">@note.Priority</span>
+                            </div>
+                        </div>
+
+                        <div class="edit-mode">
+                            <form class="quick-edit-form">
+                                <input type="hidden" name="id" value="@note.Id" />
+                                <div class="mb-3">
+                                    <input type="text" class="form-control" name="title" value="@note.Title" required />
+                                </div>
+                                <div class="mb-3">
+                                    <textarea class="form-control" name="content" rows="3" required>@note.Content</textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <select class="form-select" name="priority">
+                                        <option value="Low" selected="@(note.Priority == Priority.Low)">Low</option>
+                                        <option value="Medium" selected="@(note.Priority == Priority.Medium)">Medium</option>
+                                        <option value="High" selected="@(note.Priority == Priority.High)">High</option>
+                                    </select>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        <i class="fas fa-check me-1"></i>Save
+                                    </button>
+                                    <button type="button" class="btn btn-secondary btn-sm cancel-edit">
+                                        <i class="fas fa-times me-1"></i>Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@functions {
+    string GetPriorityColor(Priority priority)
+    {
+        return priority switch
+        {
+            Priority.Low => "success",
+            Priority.Medium => "warning",
+            Priority.High => "danger",
+            _ => "secondary"
+        };
+    }
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('.edit-btn').click(function(e) {
+                e.preventDefault();
+                const card = $(this).closest('.note-card');
+                card.addClass('edit-active');
+            });
+
+            $('.cancel-edit').click(function() {
+                const card = $(this).closest('.note-card');
+                card.removeClass('edit-active');
+            });
+
+            $('.quick-edit-form').submit(function(e) {
+                e.preventDefault();
+                const form = $(this);
+                const formData = form.serialize();
+
+                $.post('@Url.Action("QuickEdit", "Notes")', formData)
+                    .done(function() {
+                        location.reload();
+                    })
+                    .fail(function() {
+                        alert('Error updating note. Please try again.');
+                    });
+            });
+        });
+    </script>
+}
